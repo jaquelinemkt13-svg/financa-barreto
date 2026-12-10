@@ -32,7 +32,8 @@ h1{font-size:26px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
 .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tg small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ltmut)}
 .tg b{display:block;font-size:18px;font-weight:700;overflow-wrap:anywhere}
-.tg .p{color:#1e7a45}.tg .a{color:#9a6208}
+.tg .p{color:#1e7a45}.tg .a{color:#c4221a}
+.titSec{margin:28px 16px 0;padding-bottom:8px;border-bottom:1px solid var(--bd);font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .ger{margin:10px 16px 0;font-size:12px;color:var(--mut);text-align:right}
 input,select{width:100%;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
 label{display:block;font-size:11px;color:var(--mut);margin:14px 0 5px;letter-spacing:.1em;text-transform:uppercase}
@@ -87,27 +88,24 @@ label{display:block;font-size:11px;color:var(--mut);margin:14px 0 5px;letter-spa
 </header>
 <div id="alerta"></div>
 <div class="mes"><button id="mAnt">‹</button><b id="mNome"></b><button id="mProx">›</button></div>
-<div class="tabs" id="estab">
-  <button data-e="todos">Tudo</button>
-  <button data-e="Adega">Adega</button>
-  <button data-e="Residência">Residência</button>
-</div>
 <div id="totais"></div>
-<div class="tabs" id="abas">
-  <button data-a="contas">Contas</button>
-  <button data-a="analise">Análise mensal</button>
-</div>
-
+<div class="titSec">Contas</div>
 <div id="vContas">
-  <div id="painel"></div>
-  <div class="tabs" id="sfil">
+  <div class="tabs" id="estab">
+    <button data-e="todos">Tudo</button>
+    <button data-e="Adega">Adega</button>
+    <button data-e="Residência">Residência</button>
+  </div>
+  <div class="tabs" id="sfil" style="padding-top:0">
     <button data-s="todas">Todas</button>
     <button data-s="aberto">Em aberto</button>
     <button data-s="pagas">Pagas</button>
   </div>
   <div id="lista"></div>
 </div>
-<div id="vAnalise" style="display:none"></div>
+
+<div class="titSec">Análise mensal</div>
+<div id="analise"></div>
 
 <div class="modal" id="modal">
   <div class="sheet">
@@ -231,31 +229,6 @@ function cardHTML(x){
 function linha(nome,v,max,total,cor){
   return '<div class="lin"><div class="t"><span>'+esc(nome)+'</span><b>'+brl(v)+(total?' · '+Math.round(v/total*100)+'%':'')+'</b></div><div class="bar"><i style="width:'+(max?v/max*100:0)+'%;background:'+cor+'"></i></div></div>';
 }
-function analise(base,m){
-  var tot=sum(m),h="";
-  var ant=mesAdd(mes,-1),tA=sum(base.filter(function(x){return x.venc.slice(0,7)===ant}));
-  var cmp;
-  if(!tot&&!tA)cmp="Sem despesas neste mês.";
-  else if(!tA)cmp="Sem dados de "+nomeMes(ant)+" para comparar.";
-  else{var df=tot-tA,p=Math.round(Math.abs(df)/tA*100);cmp=df===0?"Igual a "+nomeMes(ant)+".":(df>0?"Gastos <b style=\"color:var(--bad)\">"+p+"% maiores</b> que em ":"Gastos <b style=\"color:var(--ok)\">"+p+"% menores</b> que em ")+nomeMes(ant)+" ("+brl(Math.abs(df))+(df>0?" a mais)":" a menos)")}
-  h+='<div class="sec2"><h3>Resumo de '+nomeMes(mes)+'</h3><div style="font-size:22px;font-weight:bold">'+brl(tot)+'</div><div style="font-size:14px;margin-top:4px">'+cmp+'</div><div class="leg">Considera todas as contas com vencimento no mês, pagas ou em aberto.</div></div>';
-  if(est==="todos"&&tot){
-    var a=sum(m.filter(function(x){return x.local==="Adega"})),r=sum(m.filter(function(x){return x.local==="Residência"})),mx=Math.max(a,r);
-    h+='<div class="sec2"><h3>Por estabelecimento</h3>'+linha("Adega",a,mx,tot,"var(--ac)")+linha("Residência",r,mx,tot,"var(--c2)")+'</div>';
-  }
-  if(tot){
-    var cs={};m.forEach(function(x){cs[x.cat]=(cs[x.cat]||0)+(x.valor||0)});
-    var ks=Object.keys(cs).sort(function(a,b){return cs[b]-cs[a]}),mc=cs[ks[0]];
-    h+='<div class="sec2"><h3>Por categoria</h3>'+ks.map(function(k){return linha(k,cs[k],mc,tot,"var(--ac)")}).join("")+'</div>';
-  }
-  var ms=[],mxm=0;
-  for(var k=5;k>=0;k--){var key=mesAdd(mes,-k),it=base.filter(function(x){return x.venc.slice(0,7)===key});var a2=sum(it.filter(function(x){return x.local==="Adega"})),r2=sum(it.filter(function(x){return x.local==="Residência"}));ms.push({key:key,a:a2,r:r2,t:a2+r2});mxm=Math.max(mxm,a2+r2)}
-  h+='<div class="sec2"><h3>Últimos 6 meses</h3>'+ms.map(function(o){
-    var bar=est==="todos"?'<i style="width:'+(mxm?o.a/mxm*100:0)+'%;background:var(--ac)"></i><i style="width:'+(mxm?o.r/mxm*100:0)+'%;background:var(--c2)"></i>':'<i style="width:'+(mxm?o.t/mxm*100:0)+'%;background:var(--ac)"></i>';
-    return '<div class="lin"><div class="t"><span>'+nomeMes(o.key).slice(0,3)+"/"+o.key.slice(2,4)+'</span><b>'+brl(o.t)+'</b></div><div class="bar">'+bar+'</div></div>'}).join("")+
-    (est==="todos"?'<div class="leg"><span style="color:var(--ac)">■</span> Adega &nbsp; <span style="color:var(--c2)">■</span> Residência</div>':'')+'</div>';
-  return h;
-}
 function totHTML(nome){
   var m=D.filter(function(x){return x.local===nome&&x.venc.slice(0,7)===mes}),t=sum(m),p=sum(m.filter(function(x){return x.pago}));
   return '<div class="tot"><div class="tn">'+nome+'</div><div class="tg"><div><small>Total do mês</small><b>'+brl(t)+'</b></div><div><small>Pago</small><b class="p">'+brl(p)+'</b></div><div><small>Em aberto</small><b class="a">'+brl(t-p)+'</b></div></div></div>';
@@ -267,35 +240,32 @@ function cmpHTML(base,tot){
   if(df===0)return "Igual a "+nomeMes(ant)+".";
   return (df>0?'Gastos <b style="color:var(--bad)">'+p+'% maiores</b> que em ':'Gastos <b style="color:var(--ok)">'+p+'% menores</b> que em ')+nomeMes(ant)+" ("+brl(Math.abs(df))+(df>0?" a mais)":" a menos)");
 }
-function painel(base,m){
-  var tot=sum(m),h='<div class="sec2"><h3>Análise de '+nomeMes(mes)+'</h3>';
-  if(!tot)return h+'<div class="leg" style="margin:0">Nenhuma despesa neste mês.</div></div>';
-  h+='<div style="font-size:13px;color:var(--mut)">'+cmpHTML(base,tot)+'</div>';
-  if(est==="todos"){
-    var a=sum(m.filter(function(x){return x.local==="Adega"})),r=sum(m.filter(function(x){return x.local==="Residência"})),mx=Math.max(a,r);
-    h+=linha("Adega",a,mx,tot,"var(--ac)")+linha("Residência",r,mx,tot,"var(--c2)");
-  }
+function analiseLoc(nome){
+  var base=D.filter(function(x){return x.local===nome}),m=base.filter(function(x){return x.venc.slice(0,7)===mes}),tot=sum(m),pg=sum(m.filter(function(x){return x.pago}));
+  var h='<div class="sec2"><h3>'+nome+'</h3>';
+  if(!tot)return h+'<div class="leg" style="margin:0">Nenhuma despesa em '+nomeMes(mes)+'.</div></div>';
+  h+='<div class="val" style="font-size:26px">'+brl(tot)+'</div>';
+  h+='<div style="font-size:13px;color:var(--mut);margin-top:2px">'+cmpHTML(base,tot)+'</div>';
+  h+='<div class="leg">Pago '+brl(pg)+' · Em aberto <span style="color:var(--bad)">'+brl(tot-pg)+'</span></div>';
   var cs={};m.forEach(function(x){cs[x.cat]=(cs[x.cat]||0)+(x.valor||0)});
-  var ks=Object.keys(cs).sort(function(a,b){return cs[b]-cs[a]}).slice(0,3);
-  h+='<div class="leg" style="margin-top:12px">Maiores gastos</div>'+ks.map(function(k){return linha(k,cs[k],cs[ks[0]],tot,"var(--ac)")}).join("");
-  return h+'<div style="text-align:right"><button class="chip" data-go="analise">Ver análise completa ›</button></div></div>';
+  var ks=Object.keys(cs).sort(function(a,b){return cs[b]-cs[a]});
+  h+='<div class="leg" style="margin-top:14px">Por categoria</div>'+ks.map(function(k){return linha(k,cs[k],cs[ks[0]],tot,"var(--ac)")}).join("");
+  var ms=[],mx=0;
+  for(var k=5;k>=0;k--){var key=mesAdd(mes,-k),t=sum(base.filter(function(x){return x.venc.slice(0,7)===key}));ms.push({key:key,t:t});mx=Math.max(mx,t)}
+  h+='<div class="leg" style="margin-top:14px">Últimos 6 meses</div>'+ms.map(function(o){return linha(nomeMes(o.key).slice(0,3)+"/"+o.key.slice(2,4),o.t,mx,0,"var(--c2)")}).join("");
+  return h+'</div>';
 }
 function render(){
   $("mNome").textContent=nomeMes(mes)+" "+mes.slice(0,4);
   [].forEach.call($("estab").children,function(b){b.classList.toggle("on",b.dataset.e===est)});
-  [].forEach.call($("abas").children,function(b){b.classList.toggle("on",b.dataset.a===aba)});
   [].forEach.call($("sfil").children,function(b){b.classList.toggle("on",b.dataset.s===sf)});
-  $("vContas").style.display=aba==="contas"?"block":"none";$("vAnalise").style.display=aba==="analise"?"block":"none";
-  var base=D.filter(function(x){return est==="todos"||x.local===est}),td=hoje();
-  var at=base.filter(function(x){return !x.pago&&x.venc<td});
+  var td=hoje(),at=D.filter(function(x){return !x.pago&&x.venc<td});
   $("alerta").innerHTML=at.length?'<div class="alerta">⚠ '+at.length+(at.length===1?' conta atrasada':' contas atrasadas')+' · '+brl(sum(at))+'</div>':"";
-  var m=base.filter(function(x){return x.venc.slice(0,7)===mes});
-  var tot=sum(m),pg=sum(m.filter(function(x){return x.pago}));
   $("totais").innerHTML=totHTML("Adega")+totHTML("Residência")+'<div class="ger">Total geral do mês: '+brl(sum(D.filter(function(x){return x.venc.slice(0,7)===mes})))+'</div>';
-  if(aba==="analise"){$("vAnalise").innerHTML=analise(base,m);return}
-  $("painel").innerHTML=painel(base,m);
+  var m=D.filter(function(x){return x.venc.slice(0,7)===mes&&(est==="todos"||x.local===est)});
   var l=m.filter(function(x){return sf==="todas"||(sf==="pagas"?x.pago:!x.pago)}).sort(function(a,b){return a.venc<b.venc?-1:a.venc>b.venc?1:a.id-b.id});
   $("lista").innerHTML=l.map(cardHTML).join("")||'<div class="vazio">Nenhuma conta aqui.<br>Toque em <b>+ Nova despesa</b> para cadastrar.</div>';
+  $("analise").innerHTML=analiseLoc("Adega")+analiseLoc("Residência");
 }
 
 /* formulário */
@@ -348,11 +318,9 @@ $("lista").onclick=function(e){
   if(b){var x=item(+b.dataset.id);if(b.dataset.act==="pg"){x.pago=true;x.dataPag=hoje()}else{x.pago=false;x.dataPag=""}enviar();render();return}
   var t=e.target.closest(".item");if(t)abrir(+t.dataset.id);
 };
-$("painel").onclick=function(e){if(e.target.closest("[data-go]")){aba="analise";render();window.scrollTo(0,0)}};
 $("mAnt").onclick=function(){mes=mesAdd(mes,-1);render()};
 $("mProx").onclick=function(){mes=mesAdd(mes,1);render()};
 $("estab").onclick=function(e){var b=e.target.closest("button");if(b){est=b.dataset.e;render()}};
-$("abas").onclick=function(e){var b=e.target.closest("button");if(b){aba=b.dataset.a;render()}};
 $("sfil").onclick=function(e){var b=e.target.closest("button");if(b){sf=b.dataset.s;render()}};
 render();
 </script>
